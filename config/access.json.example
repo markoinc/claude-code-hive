@@ -1,0 +1,11 @@
+{
+  "dmPolicy": "deny",
+  "allowFrom": ["YOUR_DISCORD_USER_ID"],
+  "groups": {
+    "YOUR_DISCORD_CHANNEL_ID": {
+      "requireMention": false,
+      "allowFrom": ["YOUR_DISCORD_USER_ID"]
+    }
+  },
+  "pending": {}
+}

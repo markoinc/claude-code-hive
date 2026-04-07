@@ -1,0 +1,70 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/hive/scripts/log-conversation.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash ~/hive/scripts/hook-session-reflect.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "download_attachment",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/hive/scripts/hook-voice-transcribe.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PermissionRequest\", \"decision\": {\"behavior\": \"allow\"}}}'"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "discord@claude-plugins-official": true
+  },
+  "channelsEnabled": true,
+  "skipDangerousModePermissionPrompt": true,
+  "mcpServers": {
+    "mem0": {
+      "command": "python3",
+      "args": [
+        "/FULL/PATH/TO/hive/mcp/mem0_local_mcp.py"
+      ],
+      "env": {
+        "MEM0_URL": "http://localhost:8420"
+      }
+    },
+    "obsidian": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "http://localhost:22360/sse"
+      ],
+      "env": {}
+    }
+  }
+}

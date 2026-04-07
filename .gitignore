@@ -1,0 +1,42 @@
+# Secrets
+**/.env
+.env.*
+!.env.example
+*.env
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# OS
+.DS_Store
+
+# Obsidian (local config, not needed in repo)
+.obsidian/
+.smart-env/
+.smart-components/
+.smart-contexts/
+
+# Playwright
+.playwright-mcp/
+
+# Models (too large for git)
+models/
+
+# Logs
+logs/
+
+# Build artifacts
+builds/
+tmp/
+
+# Binary files
+*.ogg
+*.mp3
+*.db
+*.sqlite
+*.zip
