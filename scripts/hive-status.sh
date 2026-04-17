@@ -1,28 +1,34 @@
 #!/bin/bash
 # Hive — Status check
-# Shows which instances are running and which are down
+# Prints per-instance runtime state: up/down, claude pid, bun pid,
+# open Discord connections, and bun process age (for rotation decisions).
 
-TMUX_BIN="/opt/homebrew/bin/tmux"
-HIVE_DIR="${HIVE_DIR:-$HOME/hive}"
+set -eo pipefail
 
-RUNNING=$($TMUX_BIN list-sessions -F "#{session_name}" 2>/dev/null || true)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/hive-config.sh"
 
-echo "=== Hive Instance Status ==="
-echo ""
+RUNNING="$("$TMUX_BIN" list-sessions -F '#{session_name}' 2>/dev/null || true)"
 
-TOTAL=0
+printf "%-20s %-7s %s\n" "INSTANCE" "STATE" "DETAIL"
+printf "%-20s %-7s %s\n" "--------" "-----" "------"
+
 UP=0
+DOWN=0
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  parse_line "$line"
+  if echo "$RUNNING" | grep -q "^${instance}$"; then
+    state="$(session_state "$instance")"
+    printf "%-20s %-7s %s\n" "$instance" "UP" "$state"
+    UP=$((UP + 1))
+  else
+    printf "%-20s %-7s %s\n" "$instance" "DOWN" "bot=$bot_label  config=$config_dir"
+    DOWN=$((DOWN + 1))
+  fi
+done <<< "$HIVE"
 
-for dir in "$HIVE_DIR"/instances/instance-*/; do
-    name=$(basename "$dir")
-    TOTAL=$((TOTAL + 1))
-    if echo "$RUNNING" | grep -q "^${name}$"; then
-        echo "  [UP]   $name"
-        UP=$((UP + 1))
-    else
-        echo "  [DOWN] $name"
-    fi
-done
-
-echo ""
-echo "$UP/$TOTAL instances running"
+TOTAL=$((UP + DOWN))
+echo
+echo "$UP/$TOTAL instances running  ($DOWN down)"

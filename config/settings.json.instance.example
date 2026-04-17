@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash(*)",
+      "mcp__*",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Task*",
+      "Notebook*"
+    ]
+  }
+}

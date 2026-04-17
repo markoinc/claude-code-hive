@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  launchd agent that runs the Discord bot watchdog every 5 minutes.
+
+  Install:
+    1. Replace YOURUSER with your macOS username (or edit the paths to match).
+    2. Copy to ~/Library/LaunchAgents/com.hive.watchdog.plist
+    3. launchctl load -w ~/Library/LaunchAgents/com.hive.watchdog.plist
+    4. Tail the log:  tail -f /tmp/hive-watchdog.log
+
+  Uninstall:
+    launchctl unload -w ~/Library/LaunchAgents/com.hive.watchdog.plist
+    rm ~/Library/LaunchAgents/com.hive.watchdog.plist
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.hive.watchdog</string>
+
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/bash</string>
+      <string>/Users/YOURUSER/hive/scripts/discord-bot-watchdog.sh</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>HIVE_DIR</key>
+      <string>/Users/YOURUSER/hive</string>
+      <key>PATH</key>
+      <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/tmp/hive-watchdog.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/hive-watchdog.stderr.log</string>
+  </dict>
+</plist>

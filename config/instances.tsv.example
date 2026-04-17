@@ -1,0 +1,27 @@
+# Hive instance registry (pipe-delimited).
+# Copy to config/instances.tsv and edit. One row per Discord channel / Claude instance.
+#
+# Columns: instance_name|config_dir|instance_base|channel_id|bot_label
+#
+# instance_name  Short tmux session name. Used as directory under instance_base.
+# config_dir     CLAUDE_CONFIG_DIR for this instance. All instances sharing one
+#                Claude Max subscription should share one config_dir. Split across
+#                subscriptions for >6 concurrent instances.
+# instance_base  Parent directory for the instance folder. Usually ~/hive/instances.
+# channel_id     Discord channel ID (18-19 digit number). Get it from Discord
+#                (Developer Mode → right-click channel → Copy ID).
+# bot_label      Logical bot name. The launch script reads the token from
+#                ~/hive/.env.<bot_label> (e.g. .env.a, .env.b).
+#
+# Example setup: two bots, two Claude Max subs, eight channels.
+# Bot A (primary subscription ~/.hive-a) runs 4 instances.
+# Bot B (secondary subscription ~/.hive-b) runs 4 instances.
+
+a-general|/Users/YOURUSER/.hive-a|/Users/YOURUSER/hive/instances|000000000000000001|a
+a-tasks|/Users/YOURUSER/.hive-a|/Users/YOURUSER/hive/instances|000000000000000002|a
+a-projects|/Users/YOURUSER/.hive-a|/Users/YOURUSER/hive/instances|000000000000000003|a
+a-strategy|/Users/YOURUSER/.hive-a|/Users/YOURUSER/hive/instances|000000000000000004|a
+b-sales|/Users/YOURUSER/.hive-b|/Users/YOURUSER/hive/instances|000000000000000005|b
+b-outreach|/Users/YOURUSER/.hive-b|/Users/YOURUSER/hive/instances|000000000000000006|b
+b-recruiting|/Users/YOURUSER/.hive-b|/Users/YOURUSER/hive/instances|000000000000000007|b
+b-ops|/Users/YOURUSER/.hive-b|/Users/YOURUSER/hive/instances|000000000000000008|b

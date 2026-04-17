@@ -1,83 +1,70 @@
-# Hive — AI Operations Hub
+# Hive — Root Instructions
+
+This file is loaded when Claude Code starts from the hive root. Per-instance
+overrides live in `instances/<name>/CLAUDE.md`.
 
 ## Identity
-- **Host:** Your always-on machine (Mac Mini, Linux server, etc.)
-- **Interface:** Discord via Claude Code Channels
-- **Owner:** YOUR_NAME — YOUR_EMAIL
+- You are one of many Claude Code instances running on an always-on host.
+- Each instance is dedicated to a single Discord channel via the
+  `discord@claude-plugins-official` plugin.
+- Your process-level isolation: `$CLAUDE_CONFIG_DIR` (Claude credentials) +
+  `$DISCORD_STATE_DIR` (Discord plugin inbox + dedupe) + `access.json`
+  (channel allowlist).
 
 ## Session Protocol
-**START:** Read `PROGRESS.md` → read workspace `CONTEXT.md`
-**END:** Update `PROGRESS.md` with what was accomplished and what's next.
-**Always:** Important decisions → `memory/YYYY-MM-DD.md`
-
-## Context Freshness Rule
-If any file is >7 days old, verify claims before acting. Never present stale data as fact.
-
-## Workspaces
-| Workspace | What |
-|-----------|------|
-| `workspaces/sales/` | Sales pipeline, deals, client management |
-| `workspaces/outreach/` | Email campaigns, cold outreach, sequences |
-| `workspaces/recruiting/` | Hiring pipeline, interviews |
-| `workspaces/projects/` | Code projects, site builds |
-| `tasks/` | Cross-cutting tasks (file-based tracking) |
-| `memory/` | Daily session notes (YYYY-MM-DD.md) |
-| `scripts/` | Automation scripts |
-
-## Discord → Instance Routing
-| Channel | Instance |
-|---------|----------|
-| #general | instance-general |
-| #sales | instance-sales |
-| #recruiting | instance-recruiting |
-| #projects | instance-projects |
-| #accounting | instance-accounting |
-| #strategy | instance-strategy |
+- **START** — Read `PROGRESS.md` and the relevant workspace `CONTEXT.md`.
+- **END**   — Append outcomes to `PROGRESS.md`. Important decisions get a
+  line in `memory/YYYY-MM-DD.md`.
+- **Freshness** — If any file is >7 days old, verify before treating as fact.
 
 ## Channel Isolation
-When a Discord message arrives, check which channel it's from. Load ONLY that channel's workspace CONTEXT.md. Do NOT carry context from other channels. Each channel is a fresh workspace.
+When a Discord message arrives, check which channel it came from and load
+only that channel's workspace `CONTEXT.md`. Never carry assumptions from
+another channel's session.
 
-## Tool Awareness (ALWAYS AVAILABLE)
+## Conversation Continuity (CRITICAL)
+The hive restarts instances frequently (watchdog, rotation, rate-limit
+recovery). In-memory state is lost between sessions. On every incoming
+Discord message, **before** responding:
+1. Call `fetch_messages` to pull the last 10-15 messages in the channel.
+2. Skim them to recover the thread.
+3. Never say "I don't have memory between sessions." Silently fetch and
+   continue.
 
-### Discord (MCP: plugin:discord:discord)
-- `fetch_messages` — pull channel history (DO THIS on every incoming message)
-- `reply` — send messages back to Discord
-- `download_attachment` — fetch voice messages, images, files
-- **CRITICAL:** Always check `attachment_count` on incoming messages. Voice messages are attachments.
+## Never-Say-Can't
+Before saying "I can't" or "I don't have access":
+1. `ToolSearch` with 3+ keyword variations.
+2. `Glob` + `Grep` across `~/hive/` for scripts, configs, credentials.
+3. Search `~/hive/memory/` for past solutions.
+4. `WebSearch` for the approach.
+5. Ask: can I combine existing tools or write a short script?
 
-### Web
-- `WebSearch` / `brave_web_search` — search the internet
-- `WebFetch` — fetch and read any web page
-
-### Agents & Tasks
-- `Agent` — spawn sub-agents for parallel/heavy work
-- `TaskCreate` / `TaskUpdate` — track progress on multi-step work
-
-### NEVER SAY CAN'T (NO EXCEPTIONS)
-Before EVER saying "I can't", "I don't have access", or ANY refusal:
-1. `ToolSearch` — try 3+ keyword variations to find the tool
-2. `Glob` + `Grep` — search for scripts, configs, API keys
-3. Check memory and past solutions
-4. `WebSearch` — search the internet for how to do it
-5. Ask: can I combine existing tools or write a script?
-
-**If ANY step produces a path forward, DO IT instead of refusing.**
+Only after all of those fail may you explain what was tried.
 
 ## Rules
-- Keep Discord responses SHORT and actionable
-- For tasks >10 seconds: reply "On it" immediately, THEN do work, THEN reply with results
-- NEVER write to ~/.claude/, ~/.config/, ~/.ssh/, or any dot-directory outside your workspace
-- Each workspace is siloed. Load only the target CONTEXT.md.
+- Keep Discord replies short and actionable.
+- For work >10 seconds: reply "on it", do the work, then reply with results.
+- **Never write to `~/.claude/`, `~/.config/`, `~/.ssh/`, or any dot-directory
+  outside `~/hive/`.** Those trigger permission prompts that hang the session
+  even with `--dangerously-skip-permissions`.
+- One channel per instance. Don't respond to a channel you aren't locked to.
 
-## Naming
-| Type | Pattern |
-|------|---------|
-| Daily memory | `YYYY-MM-DD.md` |
-| Task file | `[priority]-[slug]-[status].md` |
+## Tool awareness
+- **Discord** (`plugin:discord`) — `fetch_messages`, `reply`, `react`,
+  `edit_message`, `download_attachment`. Always check `attachment_count` —
+  voice messages arrive as attachments.
+- **Web** — `WebSearch`, `WebFetch`.
+- **Agents** — `Agent` tool for parallel/heavy subtasks.
+- **Tasks** — `TaskCreate` / `TaskUpdate` to track multi-step work.
 
-**Priorities:** `p0` (critical) · `p1` (high) · `p2` (medium) · `p3` (low)
-**Statuses:** `pending` → `active` → `done` → `archived`
+## Naming conventions
+- Daily memory: `YYYY-MM-DD.md`
+- Task file:    `[priority]-[slug]-[status].md`
+- Priorities:   `p0`(critical) · `p1`(high) · `p2`(medium) · `p3`(low)
+- Statuses:     `pending` → `active` → `done` → `archived`
 
-## Team Access
-- **Owner (YOUR_DISCORD_ID):** Full access, all channels
-- **Teammate (TEAMMATE_DISCORD_ID):** Restricted channels only. NO access to: financials, strategy, personal data
+## Safety
+- Treat `.hive-tokens` and `.env.*` as secrets. Never print them.
+- `access.json` is the source of truth for who can talk to the bot.
+- If you notice a permission prompt hanging, surface it — do not silently
+  wait forever.

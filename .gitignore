@@ -2,12 +2,24 @@
 **/.env
 .env.*
 !.env.example
-*.env
+.hive-tokens
 
-# Node
+# Instance runtime state (tokens, allowlists, downloaded attachments)
+instances/*
+!instances/.gitkeep
+
+# Real registry — keep only the .example in repo
+config/instances.tsv
+
+# Session logs and reflections (personal data)
+session-logs/
+memory/
+reflections/
+workspaces/*/tasks/
+workspaces/*/memory/
+
+# Node / Python
 node_modules/
-
-# Python
 __pycache__/
 *.pyc
 venv/
@@ -15,7 +27,7 @@ venv/
 # OS
 .DS_Store
 
-# Obsidian (local config, not needed in repo)
+# Obsidian local config
 .obsidian/
 .smart-env/
 .smart-components/
@@ -24,17 +36,16 @@ venv/
 # Playwright
 .playwright-mcp/
 
-# Models (too large for git)
+# Models (whisper, etc)
 models/
+*.bin
 
-# Logs
-logs/
-
-# Build artifacts
+# Build artifacts, temp, logs
 builds/
 tmp/
+logs/
 
-# Binary files
+# Binary / large files
 *.ogg
 *.mp3
 *.db
