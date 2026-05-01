@@ -65,6 +65,11 @@ launch_instance() {
     echo "[warn] $instance: no CLAUDE_OAUTH_TOKEN_$(echo "$bot_label" | tr '[:lower:]' '[:upper:]') — instance will use interactive auth and break when the session token expires. Run scripts/setup-tokens.sh."
   fi
 
+  # Pre-flight: refuse to start if access.json is missing or wide open.
+  if ! validate_access_json "$discord_dir/access.json" "$instance"; then
+    return
+  fi
+
   echo "[$(date '+%H:%M:%S')] starting $instance  (bot=$bot_label, config=$config_dir)"
 
   # Kill any stale session with the same name
@@ -76,15 +81,26 @@ launch_instance() {
   "$TMUX_BIN" new-session -d -s "$instance"
   sleep 1
 
-  # Build the launch command. CLAUDE_CODE_OAUTH_TOKEN is passed as env so the
-  # Claude CLI never calls the keychain — no refresh races.
-  local cmd="cd '$instance_dir'"
-  cmd+=" && DISCORD_BOT_TOKEN='$bot_token'"
-  cmd+=" DISCORD_STATE_DIR='$discord_dir'"
-  cmd+=" CLAUDE_CONFIG_DIR='$config_dir'"
-  [ -n "$oauth_token" ] && cmd+=" CLAUDE_CODE_OAUTH_TOKEN='$oauth_token'"
-  cmd+=" CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1"
-  cmd+=" claude --model sonnet --dangerously-skip-permissions --channels 'plugin:discord@claude-plugins-official'"
+  # Tokens are written to a chmod-600 file on disk and sourced inside the pane,
+  # never interpolated into the send-keys command. Otherwise the secrets would
+  # sit in the pane's scrollback (and `tmux capture-pane` output) for the life
+  # of the session.
+  local env_file
+  env_file="$(mktemp -t hive-env)"
+  chmod 600 "$env_file"
+  {
+    printf 'export DISCORD_BOT_TOKEN=%q\n'        "$bot_token"
+    printf 'export DISCORD_STATE_DIR=%q\n'        "$discord_dir"
+    printf 'export CLAUDE_CONFIG_DIR=%q\n'        "$config_dir"
+    [ -n "$oauth_token" ] && printf 'export CLAUDE_CODE_OAUTH_TOKEN=%q\n' "$oauth_token"
+    printf 'export CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1\n'
+  } > "$env_file"
+
+  # Source + immediately delete the env file so it never lingers on disk after
+  # claude has inherited the env. `set -a` exports every var the file defines.
+  local cmd
+  printf -v cmd 'cd %q && set -a && . %q && set +a && rm -f %q && claude --model sonnet --dangerously-skip-permissions --channels %q' \
+    "$instance_dir" "$env_file" "$env_file" "plugin:discord@claude-plugins-official"
 
   "$TMUX_BIN" send-keys -t "$instance" "$cmd" Enter
 

@@ -78,6 +78,54 @@ get_oauth_token() {
   echo "${!var-}"
 }
 
+# Refuse to start an instance with an unsafe access.json. Combined with
+# `--dangerously-skip-permissions` and the auto-allow PermissionRequest hook,
+# access.json is the ONLY thing standing between an inbound Discord message
+# and arbitrary code execution as the host user. A missing file, empty
+# `allowFrom`, or `dmPolicy` other than `"deny"` would mean any DM-er has shell.
+#
+# Returns 0 if safe to launch, 1 otherwise (with a printed reason).
+validate_access_json() {
+  local access_file="$1"
+  local instance="$2"
+
+  if [ ! -f "$access_file" ]; then
+    echo "[refuse] $instance: $access_file missing — refusing to start (would expose dangerous-permissions session)." >&2
+    return 1
+  fi
+
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "[refuse] $instance: \`jq\` not found — required to validate access.json safely. Install with \`brew install jq\`." >&2
+    return 1
+  fi
+
+  if ! jq -e . "$access_file" >/dev/null 2>&1; then
+    echo "[refuse] $instance: $access_file is not valid JSON." >&2
+    return 1
+  fi
+
+  local dm_policy allow_count
+  dm_policy="$(jq -r '.dmPolicy // ""' "$access_file")"
+  allow_count="$(jq -r '(.allowFrom // []) | length' "$access_file")"
+
+  if [ "$dm_policy" != "deny" ]; then
+    echo "[refuse] $instance: access.json dmPolicy is \"$dm_policy\", expected \"deny\". Anyone DMing the bot would reach a session running with --dangerously-skip-permissions." >&2
+    return 1
+  fi
+
+  if [ "$allow_count" = "0" ]; then
+    echo "[refuse] $instance: access.json allowFrom is empty. With no allowlist, anyone in any channel the bot can read would have shell." >&2
+    return 1
+  fi
+
+  if jq -e '.allowFrom | index("YOUR_DISCORD_USER_ID")' "$access_file" >/dev/null 2>&1; then
+    echo "[refuse] $instance: access.json still has the placeholder \"YOUR_DISCORD_USER_ID\" — fill in your real Discord user ID before starting." >&2
+    return 1
+  fi
+
+  return 0
+}
+
 # Snapshot the runtime state of a tmux session + its claude + bun processes.
 # Output: "claude=<pid> bun=<pid> conns=<n> age_s=<seconds>" or error token.
 session_state() {

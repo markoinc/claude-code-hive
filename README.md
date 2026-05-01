@@ -20,6 +20,25 @@ The hive puts one Claude Code process per channel, with per-process credential
 isolation, an allowlist-locked Discord plugin, and a watchdog that restarts
 zombies with exponential backoff. It's the pattern, hardened.
 
+## ⚠️ Security model — read before exposing the bot
+
+Each instance launches with `claude --dangerously-skip-permissions` and a
+`PermissionRequest` hook hardcoded to `"allow"` for `Edit`, `Write`, and
+`Bash`. **The Discord allowlist in `access.json` is the only thing between an
+inbound message and arbitrary code execution as your user.** Misconfigure it
+and anyone who can DM the bot has shell.
+
+`scripts/start-hive.sh` refuses to launch an instance whose `access.json`:
+
+- is missing or invalid JSON,
+- has `dmPolicy` other than `"deny"`,
+- has an empty `allowFrom`, or
+- still contains the `"YOUR_DISCORD_USER_ID"` placeholder.
+
+**Do not turn this guard off.** If you fork, keep it. If you share the bot's
+invite link, treat the bot like a logged-in shell session for everyone on the
+allowlist.
+
 ## Quick start — give this repo to Claude Code
 
 If you want Claude Code itself to set up the hive on a fresh machine, point it
